@@ -21,7 +21,7 @@ from mssql_explorer_mcp.bounds import resolve_bounds
 from mssql_explorer_mcp.connection import connect
 from mssql_explorer_mcp.databases import list_databases as db_list_databases
 from mssql_explorer_mcp.gate import check_query
-from mssql_explorer_mcp.identity import SessionIdentity, detect_identity
+from mssql_explorer_mcp.identity import SessionIdentity, resolve_session_identity
 from mssql_explorer_mcp.query import execute_read_query
 from mssql_explorer_mcp.registry import load_registry
 from mssql_explorer_mcp.secrets import KeyringSecretProvider, SecretProvider
@@ -628,8 +628,14 @@ def main() -> None:
     audit_dir = os.environ.get("MSSQL_EXPLORER_AUDIT_DIR", DEFAULT_AUDIT_DIR)
     integrated_account = os.environ.get("MSSQL_EXPLORER_INTEGRATED_ACCOUNT", "integrated")
     sql_login = os.environ.get("MSSQL_EXPLORER_SQL_LOGIN")
-    identity = detect_identity(
-        current_user=getpass.getuser(), integrated_account=integrated_account, sql_login=sql_login
+    entra_auth = os.environ.get("MSSQL_EXPLORER_ENTRA_AUTH")
+    entra_uid = os.environ.get("MSSQL_EXPLORER_ENTRA_UID")
+    identity = resolve_session_identity(
+        current_user=getpass.getuser(),
+        integrated_account=integrated_account,
+        sql_login=sql_login,
+        entra_auth=entra_auth,
+        entra_uid=entra_uid,
     )
     server = create_server(
         registry_path=Path(registry_path),

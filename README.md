@@ -39,6 +39,18 @@ This server can run as a **loopback HTTP daemon** under a chosen domain identity
 
 **Recommended deployment:** point the daemon at a **dedicated read-only account** (a read-only SQL Login, or a least-privilege read-only AD account). Then the database itself enforces read-only and the parser gate is defense in depth rather than the only wall. Running the daemon as a write-capable privileged account is supported as a transitional bridge, but then the parser gate is the only thing between the agent and a write, so do it only with eyes open. See [SECURITY.md](SECURITY.md).
 
+## Authentication modes
+
+The server connects as exactly one identity, fixed at launch. Three modes are supported:
+
+| Mode | How | Platform | Needs the daemon? |
+|---|---|---|---|
+| **SQL Login** | username and password defined in the instance; password from the OS secret store | Linux, macOS, Windows | No |
+| **Microsoft Entra ID (Azure AD)** | an ODBC `Authentication=` flow: service principal, managed identity, password, default, or integrated | Linux, macOS, Windows | No |
+| **Windows Integrated Authentication** | the process's own Windows identity, no password | Windows only | Yes, when the connection account differs from the client account (the daemon, above) |
+
+For Entra, set `MSSQL_EXPLORER_ENTRA_AUTH` to the method (for example `ActiveDirectoryServicePrincipal` or `ActiveDirectoryManagedIdentity`) and, where the method needs a principal, `MSSQL_EXPLORER_ENTRA_UID` (the UPN, application id, or user-assigned client id). Service-principal and password methods read their secret from the OS secret store; managed identity and the default credential chain need none. Tag Entra-reachable instances `realm: entra` in the registry. See `docs/adr/0007-entra-authentication.md`.
+
 ## Install
 
 This is a `uv`-managed project; plain `pip` works too.
@@ -64,7 +76,7 @@ Copy `instances.example.yaml` to `instances.yaml` (gitignored) and describe only
 instances:
   - label: PRD-FIN                      # human name shown in tools
     host: sql-finance.corp.example      # DNS alias (connection target)
-    realm: integrated                   # "integrated" (Windows auth) or a SQL Login name
+    realm: integrated                   # "integrated" (Windows auth), "entra", or a SQL Login name
     databases:
       - name: Finance
         allow_schemas: [reporting, ref] # allow at schema granularity
@@ -101,7 +113,7 @@ Read [SECURITY.md](SECURITY.md) before pointing this at anything real. In short:
 
 ## Status
 
-Built test-first. The unit suite runs on any platform with no database or ODBC driver; live behaviour is covered by an integration suite that needs a Dockerized SQL Server. The cross-platform core (SQL Login auth) runs on Linux, macOS, and Windows; the Windows Integrated Authentication path and the loopback daemon are Windows-specific. This is exploration tooling, not a governed data API, and it is not a substitute for your own security review.
+Built test-first. The unit suite runs on any platform with no database or ODBC driver; live behaviour is covered by an integration suite that needs a Dockerized SQL Server. The cross-platform core (SQL Login and Microsoft Entra ID auth) runs on Linux, macOS, and Windows; the Windows Integrated Authentication path and the loopback daemon are Windows-specific. This is exploration tooling, not a governed data API, and it is not a substitute for your own security review.
 
 ## Development
 

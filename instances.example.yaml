@@ -4,9 +4,18 @@
 instances:
   - label: PRD-FIN                      # human name shown in tools
     host: sql-finance.example.local        # DNS alias (connection target)
-    realm: integrated                          # integrated, or a SQL Login name
+    realm: integrated                          # "integrated", "entra", or a SQL Login name
     databases:
       - name: Finance
         allow_schemas: [reporting, ref] # allow at schema granularity
         deny_objects: [reporting.vEmployeeSSN]  # carve-outs within an allowed schema
       # databases not listed = denied
+
+  # An Entra ID (Azure AD) reachable instance: tag it realm: entra and select the
+  # Entra method at launch with MSSQL_EXPLORER_ENTRA_AUTH (see docs/adr/0007).
+  - label: AZ-ANALYTICS
+    host: analytics.database.windows.net
+    realm: entra
+    databases:
+      - name: Warehouse
+        allow_schemas: [dbo, reporting]

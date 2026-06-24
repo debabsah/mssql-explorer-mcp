@@ -11,7 +11,7 @@ On-prem Instances use internal/self-signed certificates, so connections set
 
 from __future__ import annotations
 
-from mssql_explorer_mcp.identity import SessionIdentity
+from mssql_explorer_mcp.identity import ENTRA_METHODS_WITH_SECRET, SessionIdentity
 from mssql_explorer_mcp.secrets import SecretProvider
 
 DEFAULT_DRIVER = "ODBC Driver 18 for SQL Server"
@@ -37,6 +37,16 @@ def build_connection_string(
     if identity.kind == "integrated":
         # integrated: the process's own Windows identity; no password is ever supplied.
         parts.append("Trusted_Connection=yes")
+    elif identity.kind == "entra":
+        # Microsoft Entra ID (Azure AD): the driver runs the auth flow named by
+        # Authentication=. UID and PWD are supplied only where the method needs them
+        # (a service principal or password method); managed-identity, default, and
+        # integrated flows carry neither.
+        parts.append(f"Authentication={identity.auth}")
+        if identity.login:
+            parts.append(f"UID={identity.login}")
+        if password is not None:
+            parts.append(f"PWD={password}")
     else:
         parts.append(f"UID={identity.login}")
         parts.append(f"PWD={password}")
@@ -54,6 +64,10 @@ def resolve_password(
     read or held by the application.
     """
     if identity.kind == "integrated":
+        return None
+    if identity.kind == "entra":
+        if identity.auth in ENTRA_METHODS_WITH_SECRET:
+            return secret_provider.get_password(identity.login)
         return None
     return secret_provider.get_password(identity.login)
 

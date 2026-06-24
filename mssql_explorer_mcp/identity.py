@@ -26,13 +26,42 @@ from dataclasses import dataclass
 # but the realm the registry matches against is always "integrated".
 INTEGRATED_REALM = "integrated"
 
+# The fixed realm label for a Microsoft Entra ID (Azure AD) session. Like the
+# integrated realm, it is decoupled from the specific principal: the registry
+# tags Entra-reachable instances with `realm: entra`.
+ENTRA_REALM = "entra"
+
+# The Entra authentication methods supported, as ODBC Driver 18 Authentication
+# values. ActiveDirectoryInteractive is intentionally excluded: it opens a browser
+# MFA flow and is unsuitable for a non-interactive server or daemon.
+SUPPORTED_ENTRA_METHODS = frozenset(
+    {
+        "ActiveDirectoryPassword",
+        "ActiveDirectoryServicePrincipal",
+        "ActiveDirectoryManagedIdentity",
+        "ActiveDirectoryDefault",
+        "ActiveDirectoryIntegrated",
+    }
+)
+
+# Entra methods that supply a secret (a user password or a client secret) from the
+# OS secret store. The others authenticate without one (managed identity, the
+# default credential chain, and Windows-to-Entra single sign-on).
+ENTRA_METHODS_WITH_SECRET = frozenset(
+    {
+        "ActiveDirectoryPassword",
+        "ActiveDirectoryServicePrincipal",
+    }
+)
+
 
 @dataclass(frozen=True)
 class SessionIdentity:
     realm: str
-    kind: str  # "integrated" or "sql_login"
+    kind: str  # "integrated", "sql_login", or "entra"
     login: str | None = None
     principal: str | None = None  # the accountable OS/login identity, for the audit
+    auth: str | None = None  # the ODBC Authentication method, for an "entra" session
 
 
 def detect_identity(
@@ -56,4 +85,50 @@ def detect_identity(
         )
     return SessionIdentity(
         realm=sql_login, kind="sql_login", login=sql_login, principal=sql_login
+    )
+
+
+def entra_identity(auth: str, uid: str | None = None) -> SessionIdentity:
+    """Build a Microsoft Entra ID (Azure AD) session identity.
+
+    `auth` is the ODBC Driver 18 Authentication method (for example
+    `ActiveDirectoryServicePrincipal`). `uid` is the principal where the method
+    needs one: the UPN for password auth, or the application/client id for a
+    service principal or a user-assigned managed identity. Managed-identity,
+    default, and integrated flows need no uid.
+    """
+    if auth not in SUPPORTED_ENTRA_METHODS:
+        raise ValueError(
+            f"unsupported Entra authentication method {auth!r}; "
+            f"use one of {sorted(SUPPORTED_ENTRA_METHODS)}"
+        )
+    return SessionIdentity(
+        realm=ENTRA_REALM,
+        kind="entra",
+        login=uid,
+        principal=uid or auth,
+        auth=auth,
+    )
+
+
+def resolve_session_identity(
+    *,
+    current_user: str,
+    integrated_account: str = "integrated",
+    sql_login: str | None = None,
+    entra_auth: str | None = None,
+    entra_uid: str | None = None,
+) -> SessionIdentity:
+    """Select the session identity from configuration.
+
+    An explicit Entra method takes precedence; otherwise the identity is
+    auto-detected as integrated (when running as the configured account) or a
+    named SQL Login.
+    """
+    if entra_auth:
+        return entra_identity(auth=entra_auth, uid=entra_uid)
+    return detect_identity(
+        current_user=current_user,
+        integrated_account=integrated_account,
+        sql_login=sql_login,
     )

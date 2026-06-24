@@ -1,7 +1,7 @@
 [project]
 name = "mssql-explorer-mcp"
 version = "0.1.0"
-description = "Read-only Model Context Protocol server for exploring an on-prem Microsoft SQL Server estate."
+description = "Read-only Model Context Protocol server for exploring a multi-instance on-prem Microsoft SQL Server estate."
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"

@@ -1,0 +1,54 @@
+[project]
+name = "mssql-explorer-mcp"
+version = "0.1.0"
+description = "Read-only Model Context Protocol server for exploring an on-prem Microsoft SQL Server estate."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "Debabrata Saha" }]
+keywords = ["mcp", "model-context-protocol", "sql-server", "mssql", "read-only", "dba", "ai-agents"]
+dependencies = [
+    "keyring>=25.7.0",
+    "mcp>=1.2",
+    "pyyaml>=6.0",
+    # Pinned exactly: the read-only gate's guarantees depend on this parser's parse
+    # trees, so an upgrade is a security event and must be revalidated against the
+    # hostile-input suite (tests/test_gate.py) before bumping.
+    "sqlglot==30.9.0",
+]
+
+[project.optional-dependencies]
+# Live SQL Server access and the Docker integration smoke test.
+# Requires a system ODBC stack (unixODBC + ODBC Driver 18) to build and run pyodbc,
+# so it is kept out of the core install. Unit tests do not need it.
+mssql = [
+    "pyodbc>=5.1",
+]
+
+[project.urls]
+Homepage = "https://github.com/debabsah/mssql-explorer-mcp"
+Repository = "https://github.com/debabsah/mssql-explorer-mcp"
+Issues = "https://github.com/debabsah/mssql-explorer-mcp/issues"
+
+[project.scripts]
+mssql-explorer-mcp = "mssql_explorer_mcp.server:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+markers = [
+    "integration: live tests needing Docker SQL Server + an ODBC driver (deselect with -m 'not integration')",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["mssql_explorer_mcp"]

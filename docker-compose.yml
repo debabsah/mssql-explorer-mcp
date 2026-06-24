@@ -1,0 +1,18 @@
+# Local SQL Server dev fixture for the integration test seam.
+#
+#   docker compose up -d        # start
+#   docker compose down -v      # stop and remove the volume
+#
+# The official image is amd64; on Apple Silicon it runs under emulation (slower
+# but functional). Override the SA password with MSSQL_SA_PASSWORD if desired;
+# the integration tests read the same variable.
+services:
+  mssql:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: mssql-explorer-mcp-dev
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD:-Str0ng!Passw0rd}"
+      MSSQL_PID: "Developer"
+    ports:
+      - "1433:1433"

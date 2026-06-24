@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Runtime artifacts
+audit_log/
+daemon.log
+
+# Environment-specific registry (real DNS aliases). Use instances.example.yaml as a template.
+instances.yaml
+
+# Environment-specific client config (absolute paths, and the HTTP bearer token).
+# Use mcp.example.json / mcp.http.example.json as templates.
+mcp.json
+.mcp.json
+
+# Daemon launch script: holds the HTTP bearer token (see docs/adr/0005-loopback-daemon-bridge.md).
+run-server-integrated.cmd
+
+# macOS Finder metadata
+.DS_Store
+
+# Serena tool workspace (per-machine, not part of the project)
+.serena/
+
+# Repo transfer bundles (created for moving the repo between machines)
+*.bundle*
+*.zip

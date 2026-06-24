@@ -1,0 +1,12 @@
+{
+  "_comment": "Client config for the loopback HTTP daemon (ADR 0005). Place this as .mcp.json under the unprivileged account that runs the AI client. The client connects to the daemon over loopback; it does NOT spawn the server. The Authorization token must match MSSQL_EXPLORER_HTTP_TOKEN used to launch the daemon. See docs/adr/0005-loopback-daemon-bridge.md.",
+  "mcpServers": {
+    "sqlserver": {
+      "type": "http",
+      "url": "http://127.0.0.1:8765/mcp",
+      "headers": {
+        "Authorization": "Bearer REPLACE_WITH_THE_DAEMON_TOKEN"
+      }
+    }
+  }
+}

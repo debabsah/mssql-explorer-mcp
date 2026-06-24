@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "sqlserver": {
+      "command": "C:\\Tools\\mssql-explorer-mcp\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "mssql_explorer_mcp.server"],
+      "env": {
+        "MSSQL_EXPLORER_REGISTRY": "C:\\Tools\\mssql-explorer-mcp\\instances.yaml",
+        "MSSQL_EXPLORER_AUDIT_DIR": "audit_log",
+        "MSSQL_EXPLORER_INTEGRATED_ACCOUNT": "integrated",
+        "MSSQL_EXPLORER_SQL_LOGIN": ""
+      }
+    }
+  }
+}

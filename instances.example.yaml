@@ -1,0 +1,12 @@
+# Registry template. Copy to instances.yaml (gitignored) and edit for your estate.
+# Deny-by-default: a Database is reachable only if listed; within it, schemas are
+# allowed explicitly and individual objects can be carved out. See docs/adr/0003.
+instances:
+  - label: PRD-FIN                      # human name shown in tools
+    host: sql-finance.example.local        # DNS alias (connection target)
+    realm: integrated                          # integrated, or a SQL Login name
+    databases:
+      - name: Finance
+        allow_schemas: [reporting, ref] # allow at schema granularity
+        deny_objects: [reporting.vEmployeeSSN]  # carve-outs within an allowed schema
+      # databases not listed = denied
